@@ -30,6 +30,11 @@ env_demo() { [ -f .env.demo ] && grep -E "^$1=" .env.demo | tail -1 | cut -d= -f
 AUTH_USER="$(env_demo DEMO_AUTH_USER)"
 AUTH_HASH="$(env_demo DEMO_AUTH_HASH)"
 AUTH_PASSWORD="$(env_demo DEMO_AUTH_PASSWORD)"
+if [ "${ALLOW_PUBLIC:-}" = "1" ]; then
+  AUTH_USER=""
+  AUTH_HASH=""
+  AUTH_PASSWORD=""
+fi
 
 echo "→ Проверки"
 if [ -z "$AUTH_USER" ] || [ -z "$AUTH_HASH" ]; then
@@ -47,7 +52,7 @@ fi
 
 echo "→ Сборка (standalone, API за тем же доменом на /api, токен — в X-Auth-Token)"
 rm -rf .next-deploy
-NEXT_OUTPUT=standalone NEXT_DIST_DIR=.next-deploy NEXT_PUBLIC_API_URL=/api NEXT_PUBLIC_AUTH_HEADER=X-Auth-Token npx next build
+NEXT_OUTPUT=standalone NEXT_DIST_DIR=.next-deploy NEXT_PUBLIC_API_URL=/api NEXT_PUBLIC_AUTH_HEADER=X-Auth-Token NEXT_PUBLIC_DEMO_AUTO_LOGIN="${ALLOW_PUBLIC:-0}" npx next build
 
 echo "→ Пакет для сервера"
 BUNDLE="$(mktemp -d)"
@@ -155,6 +160,9 @@ code="$(curl -s -o /dev/null -w '%{http_code}' "https://$DEMO_DOMAIN/api/health"
 if [ -n "$AUTH_HASH" ]; then
   [ "$code" = "401" ] || { echo "   без пароля ответ $code, ожидался 401" >&2; exit 1; }
   echo "   без пароля: 401 — стенд закрыт"
+else
+  [ "$code" = "200" ] || { echo "   публичный стенд ответил $code, ожидался 200" >&2; exit 1; }
+  echo "   без пароля: 200 — стенд открыт"
 fi
 if [ -n "$AUTH_PASSWORD" ]; then
   printf 'user = "%s:%s"\n' "$AUTH_USER" "$AUTH_PASSWORD" | curl -fsS -K - "https://$DEMO_DOMAIN/api/health" >/dev/null \

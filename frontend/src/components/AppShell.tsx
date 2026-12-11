@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { API_URL } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { PUBLIC_DEMO } from "@/lib/demo";
 import { initials } from "@/lib/format";
 import { Icon, type IconName } from "./Icon";
 
@@ -111,7 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setProfileOpen(false);
           }}
         >
-          {profileOpen && (
+          {!PUBLIC_DEMO && profileOpen && (
             <div className="profile-menu" id="profile-menu">
               <div className="profile-menu-email">{user?.email}</div>
               <button
@@ -126,20 +127,30 @@ export function AppShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           )}
-          <button
-            type="button"
-            className="profile"
-            aria-expanded={profileOpen}
-            aria-controls="profile-menu"
-            title={user?.email}
-            onClick={() => setProfileOpen((v) => !v)}
-          >
-            <div className="avatar">{user ? initials(user.email) : "LS"}</div>
-            <div className="profile-text">
-              <b>Мое пространство</b>
-              <small>Личный кабинет</small>
+          {PUBLIC_DEMO ? (
+            <div className="profile" aria-label="Демонстрационный доступ">
+              <div className="avatar">LS</div>
+              <div className="profile-text">
+                <b>Демо-доступ</b>
+                <small>Без входа</small>
+              </div>
             </div>
-          </button>
+          ) : (
+            <button
+              type="button"
+              className="profile"
+              aria-expanded={profileOpen}
+              aria-controls="profile-menu"
+              title={user?.email}
+              onClick={() => setProfileOpen((v) => !v)}
+            >
+              <div className="avatar">{user ? initials(user.email) : "LS"}</div>
+              <div className="profile-text">
+                <b>Мое пространство</b>
+                <small>Личный кабинет</small>
+              </div>
+            </button>
+          )}
         </div>
       </aside>
       <main className="main">

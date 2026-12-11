@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { ApiError, clearSession, getToken, me, UNAUTHORIZED_EVENT } from "./api";
+import { ApiError, clearSession, getToken, login, me, UNAUTHORIZED_EVENT } from "./api";
+import { PUBLIC_DEMO } from "./demo";
 import type { User } from "./types";
 
 type AuthState = {
@@ -25,13 +26,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Токен читаем из localStorage — доступно только на клиенте, поэтому не
     // можем вычислить это в initial state (SSR).
-    if (!getToken()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLoading(false);
-      return;
-    }
     let cancelled = false;
-    me()
+    async function openSession() {
+      if (!getToken()) {
+        if (!PUBLIC_DEMO) return null;
+        await login(`visitor-${crypto.randomUUID()}@legalsearch.local`, "");
+      }
+      return me();
+    }
+    openSession()
       .then((u) => {
         if (cancelled) return;
         setUser(u);
@@ -66,6 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearSession();
     setUser(null);
+    if (PUBLIC_DEMO) {
+      setLoading(true);
+      setAttempt((n) => n + 1);
+    }
   }, []);
 
   return (
