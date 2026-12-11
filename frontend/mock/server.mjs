@@ -124,17 +124,18 @@ const itemOf = (c, addedAt) => ({
   added_at: addedAt,
 });
 
-// Вход принимает любые email/пароль. Email зашит в токен: у каждого адреса своё
-// пространство (история, папки, избранное), чужие запросы не видны. Доступ к самому
-// демо-стенду закрыт общим паролем на уровне Caddy (basic auth), поэтому токен приходит
-// в X-Auth-Token — заголовок Authorization занят паролем стенда.
+// В закрытом режиме вход принимает любые email/пароль. В публичном режиме API
+// выдаёт случайный адрес посетителя и отвергает старые токены с обычными email.
 const DEMO_EMAIL = "demo@legalsearch.local";
+const PUBLIC_DEMO = process.env.PUBLIC_DEMO === "1";
+const PUBLIC_VISITOR = /^visitor-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}@legalsearch\.local$/;
 const COMPANY_ID = randomUUID();
 const tokenFor = (email) => `mock.${Buffer.from(email, "utf8").toString("base64url")}`;
 function userFrom(req) {
   const header = req.headers["x-auth-token"] ?? req.headers.authorization ?? "";
   const m = /^Bearer mock\.([A-Za-z0-9_-]{1,400})$/.exec(header);
   const email = (m ? Buffer.from(m[1], "base64url").toString("utf8") : DEMO_EMAIL).slice(0, 200);
+  if (PUBLIC_DEMO && !PUBLIC_VISITOR.test(email)) throw new HttpError(401, "Демо-сессия недействительна.");
   return { id: email, email: email || DEMO_EMAIL, role: "admin", company_id: COMPANY_ID };
 }
 const [c1, c2, c3] = CASES;
@@ -341,7 +342,7 @@ const server = http.createServer(async (req, res) => {
     // auth
     if (req.method === "POST" && (path === "/auth/login" || path === "/auth/register")) {
       const body = await readBody(req);
-      const email = text(body.email, 200) || DEMO_EMAIL;
+      const email = PUBLIC_DEMO ? `visitor-${randomUUID()}@legalsearch.local` : text(body.email, 200) || DEMO_EMAIL;
       return json(res, 200, { access_token: tokenFor(email), token_type: "bearer" });
     }
     if (req.method === "GET" && path === "/auth/me") return json(res, 200, userFrom(req));

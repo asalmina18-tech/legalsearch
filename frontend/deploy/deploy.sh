@@ -83,6 +83,7 @@ cp -R demo-api/package.json demo-api/package-lock.json demo-api/lib demo-api/cer
   umask 077
   : > "$BUNDLE/.env"
   if [ -f .env.demo ]; then grep -E '^GIGACHAT_[A-Z_]+=' .env.demo >> "$BUNDLE/.env" || true; fi
+  echo "PUBLIC_DEMO=${ALLOW_PUBLIC:-0}" >> "$BUNDLE/.env"
 )
 if [ -f demo-api/data/corpus/meta.json ]; then
   cp demo-api/data/corpus/{docs.json,chunks.json,vectors.f32,meta.json} "$BUNDLE/corpus/"

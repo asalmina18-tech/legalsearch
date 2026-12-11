@@ -32,7 +32,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!PUBLIC_DEMO) return null;
         await login(`visitor-${crypto.randomUUID()}@legalsearch.local`, "");
       }
-      return me();
+      try {
+        return await me();
+      } catch (e) {
+        if (!PUBLIC_DEMO || !(e instanceof ApiError) || e.status !== 401) throw e;
+        clearSession();
+        await login(`visitor-${crypto.randomUUID()}@legalsearch.local`, "");
+        return me();
+      }
     }
     openSession()
       .then((u) => {
